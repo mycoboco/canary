@@ -20,3 +20,19 @@ export function formatSec(sec) {
   const s = Math.floor(sec % 60);
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
+
+// Case-insensitive substring match on title, artist and album.
+export function filterSongs(songs, query) {
+  if (!query) return songs;
+  const q = query.toLowerCase();
+  return songs.filter((s) =>
+    (s.title || '').toLowerCase().includes(q) ||
+    (s.artist || '').toLowerCase().includes(q) ||
+    (s.album || '').toLowerCase().includes(q));
+}
+
+export function matchesQuery(query, ...fields) {
+  if (!query) return true;
+  const q = query.toLowerCase();
+  return fields.some((f) => (f || '').toLowerCase().includes(q));
+}

@@ -1,6 +1,9 @@
-import {useState, useEffect} from 'react';
+import {useState, useEffect, useMemo} from 'react';
 import SongTable from '../components/SongTable.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import SearchBar from '../components/SearchBar.jsx';
+import {filterSongs} from '../utils.js';
+import useSongSort, {useSortedSongs} from '../hooks/useSongSort.js';
 import {
   fetchPlaylistSongs,
   createPlaylist,
@@ -248,6 +251,10 @@ export default function PlaylistView({
   onAddToPlaylist,
 }) {
   const [songs, setSongs] = useState([]);
+  const {sortKey, sortDir, onSort} = useSongSort();
+  const [search, setSearch] = useState('');
+  const filteredSongs = useMemo(() => filterSongs(songs, search), [songs, search]);
+  const sortedSongs = useSortedSongs(filteredSongs, sortKey, sortDir);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState(false);
   const [creating, setCreating] = useState(null);
@@ -261,6 +268,7 @@ export default function PlaylistView({
   useEffect(() => {
     setEditing(false);
     setCreating(null);
+    setSearch('');
     if (!playlistId) return;
     setLoading(true);
     fetchPlaylistSongs(playlistId)
@@ -379,15 +387,21 @@ export default function PlaylistView({
               </>
             )}
           </div>
+          <div className="sticky top-0 z-10 bg-white dark:bg-neutral-900">
+            <SearchBar value={search} onChange={setSearch} />
+          </div>
           {loading ? (
             <div className="text-gray-400 dark:text-neutral-500 text-sm">Loading...</div>
           ) : (
             <SongTable
-              songs={songs}
+              songs={sortedSongs}
               onPlay={onPlay}
               currentSongId={currentSongId}
               onAddToPlaylist={onAddToPlaylist}
               onRemove={isManual ? handleRemoveSong : undefined}
+              sortKey={sortKey}
+              sortDir={sortDir}
+              onSort={onSort}
             />
           )}
           {isManual && songs.length === 0 && !loading && (
