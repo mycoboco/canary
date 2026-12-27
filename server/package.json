@@ -27,7 +27,7 @@
     "start": "node server.js -c config"
   },
   "dependencies": {
-    "@hodgepodge-node/db": "^0.5.2",
+    "@hodgepodge-node/db": "^0.5.3",
     "@hodgepodge-node/server": "^0.6.2",
     "@hodgepodge-node/util": "^0.6.3",
     "@seald-io/nedb": "^4.0.4",
