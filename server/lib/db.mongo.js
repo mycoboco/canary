@@ -258,6 +258,14 @@ export async function playlistGet(id) {
   return Playlist.findOne({id});
 }
 
+// MongoDB < 4.2 reports no keyPattern on E11000, so fall back to the index
+// name in the message
+function isDupName(err) {
+  if (err?.code !== 11000) return false;
+  if (err.keyPattern) return !!err.keyPattern.name;
+  return /index: name_1 /.test(err.message ?? '');
+}
+
 function dupNameError() {
   const err = new Error('playlist name already exists');
   err.code = 'DUP_NAME';
@@ -268,7 +276,7 @@ export async function playlistAdd(playlist) {
   try {
     return await Playlist.create(playlist);
   } catch (err) {
-    if (err?.code === 11000 && err?.keyPattern?.name) throw dupNameError();
+    if (isDupName(err)) throw dupNameError();
     throw err;
   }
 }
@@ -277,7 +285,7 @@ export async function playlistUpdate(id, playlist) {
   try {
     return await Playlist.findOneAndUpdate({id}, {$set: playlist}, {new: true});
   } catch (err) {
-    if (err?.code === 11000 && err?.keyPattern?.name) throw dupNameError();
+    if (isDupName(err)) throw dupNameError();
     throw err;
   }
 }
