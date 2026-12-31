@@ -10,6 +10,26 @@ function shuffleArray(arr) {
   return shuffled;
 }
 
+const SHUFFLE_KEY = 'canary.player.shuffle';
+const REPEAT_KEY = 'canary.player.repeat';
+const REPEAT_MODES = ['none', 'all', 'one'];
+
+// localStorage may be unavailable (private mode, disabled storage)
+function loadSetting(key, fallback, valid) {
+  try {
+    const v = localStorage.getItem(key);
+    return v !== null && valid(v) ? v : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveSetting(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
+}
+
 export default function usePlayer() {
   const audioRef = useRef(null);
   const [queue, setQueue] = useState([]);
@@ -18,8 +38,12 @@ export default function usePlayer() {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolumeState] = useState(1);
-  const [shuffle, setShuffle] = useState(false);
-  const [repeat, setRepeat] = useState('none'); // 'none', 'all', 'one'
+  const [shuffle, setShuffle] = useState(
+    () => loadSetting(SHUFFLE_KEY, 'false', (v) => v === 'true' || v === 'false') === 'true',
+  );
+  const [repeat, setRepeat] = useState(
+    () => loadSetting(REPEAT_KEY, 'none', (v) => REPEAT_MODES.includes(v)),
+  ); // 'none', 'all', 'one'
   const originalQueueRef = useRef([]);
 
   // refs to avoid stale closures in audio event handlers
@@ -27,6 +51,9 @@ export default function usePlayer() {
   const currentIndexRef = useRef(currentIndex);
   const repeatRef = useRef(repeat);
   const volumeRef = useRef(volume);
+
+  useEffect(() => { saveSetting(SHUFFLE_KEY, String(shuffle)); }, [shuffle]);
+  useEffect(() => { saveSetting(REPEAT_KEY, repeat); }, [repeat]);
 
   useLayoutEffect(() => {
     queueRef.current = queue;
